@@ -75,6 +75,29 @@ jobs:
 
           grep -n -A 5 '^\[rendering\]' simulator/project.godot
 
+          
+      - name: Download A320 aircraft model
+        run: |
+          mkdir -p simulator/assets
+
+          curl -fL \
+            https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/A320_nologo.glb \
+            -o simulator/assets/A320.glb
+
+          test -s simulator/assets/A320.glb
+
+          cat > simulator/assets/AIRCRAFT_CREDITS.txt <<'EOF'
+          Aircraft model: A320_nologo.glb
+          Author: amvlab
+          Source: https://github.com/amvlab/aircraft-models
+          License: Creative Commons Attribution 4.0
+          https://creativecommons.org/licenses/by/4.0/
+          Changes: Renamed for simulator integration.
+          EOF
+
+          ls -lh simulator/assets/
+
+
 
       - name: Install Godot 4.3
         run: |

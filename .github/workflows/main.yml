@@ -48,7 +48,7 @@ jobs:
       
       - name: Extract simulator project
         run: |
-          unzip -q A320neo_Android_Simulator_Control_Redesign_v2.zip -d extracted
+          unzip -q A320neo_Android_Simulator_Dynamic_Controls_v3.zip -d extracted
           mv extracted/A320neo_Android_Simulator simulator
           test -f simulator/project.godot
 

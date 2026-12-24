@@ -31,10 +31,19 @@ jobs:
           packages: ''
 
 
+      
       - name: Install Android SDK packages
         run: |
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-          yes | sdkmanager --licenses || true
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+
+          yes | sdkmanager --licenses
+
 
       - name: Extract simulator project
         run: |
@@ -57,13 +66,35 @@ jobs:
           unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
           cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      
       - name: Configure Android export
         run: |
-          cat > simulator/export_presets.cfg <<'EOF'
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+
+          mkdir -p "$HOME/.android"
+
+          keytool -genkeypair \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storetype JKS \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000
+
+          cat > simulator/export_presets.cfg <<EOF
           [preset.0]
           name="Android"
           platform="Android"
-          runnable=true
+          runnable=false
           dedicated_server=false
           custom_features=""
           export_filter="all_resources"
@@ -74,27 +105,38 @@ jobs:
           [preset.0.options]
           custom_template/debug=""
           custom_template/release=""
+          gradle_build/use_gradle_build=false
           architectures/armeabi-v7a=false
           architectures/arm64-v8a=true
           architectures/x86=false
           architectures/x86_64=false
-          package/unique_name="com.belfort957.a320neo"
-          package/name="A320neo Approach Simulator"
+          keystore/debug="$HOME/.android/debug.keystore"
+          keystore/debug_user="androiddebugkey"
+          keystore/debug_password="android"
           version/code=1
           version/name="1.0"
+          package/unique_name="com.belfort957.a320neo"
+          package/name="A320neo Approach Simulator"
           screen/immersive_mode=true
           EOF
+
 
       - name: Import Godot project
         run: |
           godot --headless --editor --path simulator --quit
 
+      
       - name: Export Android APK
         run: |
           mkdir -p simulator/build
-          godot --headless --path simulator --export-debug "Android" simulator/build/A320neo.apk
+
+          godot --headless --verbose \
+            --path simulator \
+            --export-debug "Android" \
+            build/A320neo.apk
+
           test -f simulator/build/A320neo.apk
-          sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' simulator/project.godot
+
 
 
       - name: Upload APK

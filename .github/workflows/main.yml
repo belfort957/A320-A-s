@@ -4,36 +4,93 @@ name: Build A320 Android APK
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: Download repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check project archive
-        run: |
-          ls -la
-          test -f A320neo_Android_Simulator_Expanded.zip
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
-      - name: Extract simulator
-        run: |
-          unzip A320neo_Android_Simulator_Expanded.zip
-          mv A320neo_Android_Simulator simulator
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build environment
+      - name: Install Android SDK packages
         run: |
-          sudo apt-get update
-          sudo apt-get install -y wget unzip openjdk-17-jdk
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses || true
 
-      - name: Install Godot
+      - name: Extract simulator project
+        run: |
+          unzip -q A320neo_Android_Simulator_Expanded.zip -d extracted
+          mv extracted/A320neo_Android_Simulator simulator
+          test -f simulator/project.godot
+
+      - name: Install Godot 4.3
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
           sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-          chmod +x /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
 
-      - name: Check project
+      - name: Install Android export templates
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p /tmp/godot-templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/godot-templates
+          cp -a /tmp/godot-templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Configure Android export
+        run: |
+          cat > simulator/export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/A320neo.apk"
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          package/unique_name="com.belfort957.a320neo"
+          package/name="A320neo Approach Simulator"
+          version/code=1
+          version/name="1.0"
+          screen/immersive_mode=true
+          EOF
+
+      - name: Import Godot project
         run: |
           godot --headless --editor --path simulator --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p simulator/build
+          godot --headless --path simulator --export-debug "Android" simulator/build/A320neo.apk
+          test -f simulator/build/A320neo.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: A320neo-Android-APK
+          path: simulator/build/A320neo.apk
+          if-no-files-found: error

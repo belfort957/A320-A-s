@@ -79,26 +79,30 @@ jobs:
 
 
           
+      
       - name: Download A320 aircraft model
         run: |
           mkdir -p simulator/assets
 
-          curl -fL \
+          curl --fail --location \
+            --retry 6 \
+            --retry-all-errors \
+            --retry-delay 5 \
+            --connect-timeout 30 \
+            --max-time 240 \
             https://raw.githubusercontent.com/amvlab/aircraft-models/main/models/A320_nologo.glb \
-            -o simulator/assets/A320.glb
+            --output simulator/assets/A320.glb
 
           test -s simulator/assets/A320.glb
 
           cat > simulator/assets/AIRCRAFT_CREDITS.txt <<'EOF'
-          Aircraft model: A320_nologo.glb
+          Model: A320_nologo.glb
           Author: amvlab
           Source: https://github.com/amvlab/aircraft-models
-          License: Creative Commons Attribution 4.0
+          License: CC BY 4.0
           https://creativecommons.org/licenses/by/4.0/
-          Changes: Renamed for simulator integration.
           EOF
 
-          ls -lh simulator/assets/
 
 
 

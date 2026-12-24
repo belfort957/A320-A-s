@@ -48,7 +48,8 @@ jobs:
       - name: Extract simulator project
         run: |
           unzip -q A320neo_Android_Simulator_Expanded.zip -d extracted
-          mv extracted/A320neo_Android_Simulator simulator
+          mv extracted/A320neo_Android_Simulator simulatorsed -i 
+          's/window\/handheld\/orientation=3/window\/handheld\/orientation=0/' simulator/project.godot
           test -f simulator/project.godot
 
           python3 - <<'PY'

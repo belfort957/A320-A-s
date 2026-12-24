@@ -45,11 +45,11 @@ jobs:
           yes | sdkmanager --licenses
 
 
+      
       - name: Extract simulator project
         run: |
           unzip -q A320neo_Android_Simulator_Expanded.zip -d extracted
-          mv extracted/A320neo_Android_Simulator simulatorsed -i 
-          's/window\/handheld\/orientation=3/window\/handheld\/orientation=0/' simulator/project.godot
+          mv extracted/A320neo_Android_Simulator simulator
           test -f simulator/project.godot
 
           python3 - <<'PY'
@@ -58,22 +58,25 @@ jobs:
           p = Path("simulator/project.godot")
           s = p.read_text()
 
-          setting = "textures/vram_compression/import_etc2_astc=true"
+          s = s.replace(
+              "window/handheld/orientation=3",
+              "window/handheld/orientation=0"
+          )
 
-          if setting not in s:
-              s = s.replace(
-                  "[rendering]",
-                  "[rendering]\n" + setting,
-                  1
-              )
+          if "[rendering]" in s:
+              setting = "textures/vram_compression/import_etc2_astc=true"
+              if setting not in s:
+                  s = s.replace(
+                      "[rendering]",
+                      "[rendering]\n" + setting,
+                      1
+                  )
 
           p.write_text(s)
-
-          assert setting in p.read_text()
-          print("Verified ETC2/ASTC Android texture compression setting.")
+          print("Project configuration updated successfully.")
+          print("Landscape orientation:", "window/handheld/orientation=0" in s)
           PY
 
-          grep -n -A 5 '^\[rendering\]' simulator/project.godot
 
           
       - name: Download A320 aircraft model

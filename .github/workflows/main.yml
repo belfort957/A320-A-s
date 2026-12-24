@@ -51,6 +51,30 @@ jobs:
           mv extracted/A320neo_Android_Simulator simulator
           test -f simulator/project.godot
 
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("simulator/project.godot")
+          s = p.read_text()
+
+          setting = "textures/vram_compression/import_etc2_astc=true"
+
+          if setting not in s:
+              s = s.replace(
+                  "[rendering]",
+                  "[rendering]\n" + setting,
+                  1
+              )
+
+          p.write_text(s)
+
+          assert setting in p.read_text()
+          print("Verified ETC2/ASTC Android texture compression setting.")
+          PY
+
+          grep -n -A 5 '^\[rendering\]' simulator/project.godot
+
+
       - name: Install Godot 4.3
         run: |
           wget https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip

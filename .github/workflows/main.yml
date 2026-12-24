@@ -94,6 +94,8 @@ jobs:
           mkdir -p simulator/build
           godot --headless --path simulator --export-debug "Android" simulator/build/A320neo.apk
           test -f simulator/build/A320neo.apk
+          sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' simulator/project.godot
+
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
